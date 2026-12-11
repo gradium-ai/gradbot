@@ -46,3 +46,4 @@ evals/runs/
 # Misc
 .crush/
 env-vars*
+.codeagentswarm/
