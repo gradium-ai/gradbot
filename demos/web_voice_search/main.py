@@ -71,6 +71,11 @@ def _system_prompt() -> str:
     )
 
 
+OBJECTIVE_DESCRIPTION = (
+    "Strongly encouraged: always fill this in. Write 2-3 natural sentences, with no field labels and no line breaks, that cover: the facts, figures, dates or names a useful page would state (only ones you actually know; never guess); task context the query does not state (who, where, when, eligibility, date window); which kinds of sources count or must be excluded; what is already established from earlier steps; and what is still unknown. Do not paste the conversation. At most 1,000 characters."
+)
+
+
 def _build_tools() -> list[gradbot.ToolDef]:
     return [
         gradbot.ToolDef(
@@ -91,7 +96,11 @@ def _build_tools() -> list[gradbot.ToolDef]:
                                 "The search query as a clear natural-language "
                                 "description of what to find."
                             ),
-                        }
+                        },
+                        "objective": {
+                            "type": "string",
+                            "description": OBJECTIVE_DESCRIPTION,
+                        },
                     },
                     "required": ["query"],
                 }
@@ -126,12 +135,14 @@ async def handle_tool_call(handle, input_handle, websocket: fastapi.WebSocket):
         await handle.send_error("web_search requires a non-empty query.")
         return
 
+    objective = handle.args.get("objective")
+
     # Tell the browser a search has started (drives the live sources panel).
     await websocket.send_json({"type": "tool_started", "tool": "web_search", "query": query})
     logger.info("web_search: %r", query)
 
     try:
-        results = await keenable_search(query, limit=5)
+        results = await keenable_search(query, limit=5, objective=objective)
     except KeenableNotConfiguredError as exc:
         await handle.send(
             json.dumps(
