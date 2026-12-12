@@ -4,6 +4,7 @@ API reference: https://docs.keenable.ai/api-reference/search
     POST https://api.keenable.ai/v1/search
     Header: X-API-Key: keen_...
     Body:   {"query": "...", "mode": "realtime"}
+            plus an optional "objective" when the caller supplies one
     Returns: {"results": [{"title", "url", "description", "snippet"}]}
 
 Realtime mode is the fastest Keenable search mode — ideal for a low-latency
@@ -23,6 +24,9 @@ logger = logging.getLogger(__name__)
 
 KEENABLE_API_URL = "https://api.keenable.ai/v1/search"
 
+# Longest ``objective`` the Keenable API accepts (Unicode code points).
+MAX_OBJECTIVE_CHARS = 1000
+
 
 class KeenableNotConfiguredError(RuntimeError):
     """Raised when the Keenable API key is missing."""
@@ -39,8 +43,23 @@ def _domain_of(url: str) -> str:
         return ""
 
 
-async def keenable_search(query: str, limit: int = 5) -> list[dict[str, Any]]:
+def _clean_objective(objective: Any) -> str:
+    """Trim and cap an objective; blank or non-string values become ``""``."""
+    if not isinstance(objective, str):
+        return ""
+    return objective.strip()[:MAX_OBJECTIVE_CHARS].strip()
+
+
+async def keenable_search(
+    query: str, limit: int = 5, objective: str | None = None
+) -> list[dict[str, Any]]:
     """Run a Keenable realtime web search and return normalized result rows.
+
+    ``objective`` is optional: one to three sentences on what the caller is
+    trying to achieve, which Keenable uses together with ``query`` to rank
+    results. It is sent only when non-blank (trimmed, at most
+    ``MAX_OBJECTIVE_CHARS`` characters); without it the request body is just
+    ``query`` and ``mode``.
 
     Each row: ``{"title", "url", "source", "snippet"}``.
 
@@ -55,6 +74,9 @@ async def keenable_search(query: str, limit: int = 5) -> list[dict[str, Any]]:
         )
 
     payload = {"query": query, "mode": "realtime"}
+    objective = _clean_objective(objective)
+    if objective:
+        payload["objective"] = objective
     headers = {"X-API-Key": api_key, "Content-Type": "application/json"}
 
     try:

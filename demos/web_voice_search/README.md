@@ -10,6 +10,9 @@ browser. Inspired by https://openai.keenable.ai/.
 - **Voice in / voice out** via Gradium (speech-to-text + text-to-speech).
 - A single `web_search` tool backed by the Keenable Search API in **realtime
   mode** (the lowest-latency mode).
+- The `web_search` tool takes an optional `objective` (a sentence or two on what
+  the agent is trying to find out). It is sent to Keenable next to the query,
+  only when the model supplies one, as extra context for ranking.
 - The agent searches immediately for anything factual or current instead of
   guessing, then answers concisely and names the source.
 - The browser shows the live conversation and the web sources as they come in.
@@ -48,5 +51,6 @@ that gradbot and the Keenable client read from.
   definition, and the `on_tool_call` handler that calls Keenable and streams
   results to both the LLM and the browser.
 - `keenable_search.py` — small async client for `POST /v1/search` (realtime).
+- `tests/` — offline tests (`uv run --with pytest pytest tests`).
 - `static/index.html` — mic UI, live transcript, and the web-sources panel
   (reuses gradbot's bundled audio JS served under `static/js/`).
