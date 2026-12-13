@@ -51,5 +51,10 @@ async def healthz():
     return {"status": "ok"}
 
 
+@app.get("/health")
+async def health():
+    return {"status": "ok", "service": "gradbot-demos", "version": "0.10.6"}
+
+
 for name, demo_app in _demos:
     app.mount(f"/{name}", demo_app)
