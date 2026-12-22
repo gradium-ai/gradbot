@@ -4,6 +4,10 @@ members = [
     "gradbot_py",
     "gradbot_server",
 ]
+# Vendored/patched crates (see [patch.crates-io] at the end of this file).
+# Kept out of the workspace so fmt --all / clippy / test --workspace never
+# touch third-party code.
+exclude = ["third_party"]
 resolver = "2"
 
 [workspace.package]
@@ -83,3 +87,10 @@ tracing-subscriber = { workspace = true }
 
 [dev-dependencies]
 tokio-tungstenite = { workspace = true, features = ["rustls-tls-webpki-roots"] }
+
+[patch.crates-io]
+# audiopus_sys 0.2.2 (last release 2021) vendors an Opus whose CMakeLists
+# declares cmake_minimum_required(VERSION 3.1), which CMake >= 4 refuses to
+# configure. third_party/audiopus_sys is the pristine 0.2.2 crate with that
+# single line bumped to 3.5 — see third_party/audiopus_sys-cmake-3.5.patch.
+audiopus_sys = { path = "third_party/audiopus_sys" }
